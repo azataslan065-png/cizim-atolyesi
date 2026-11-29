@@ -87,6 +87,12 @@ final class Guncelle {
                 JSONObject j = new JSONObject(oku(SURUM + "?t=" + System.currentTimeMillis()));
                 final int kod = j.optInt("kod"); final String ad = j.optString("ad"), url = j.optString("url"), not = j.optString("not");
                 final long boy = j.optLong("boyut");
+                // (2026-11-29) GitHub'daki yeni derleme, mağazada onaylanmadıkça (Güncelle) gösterilmez (bkz. Magaza.onayliSurum)
+                if (kod > BuildConfig.VERSION_CODE) {
+                    Long onay = Magaza.onayliSurum(a);
+                    long kurulum = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).lastUpdateTime;
+                    if (onay == null || onay <= 0 || kurulum >= onay - 120000) { if (elle) h.post(() -> Toast.makeText(a, "En güncel sürümü kullanıyorsun (" + BuildConfig.VERSION_NAME + ")", Toast.LENGTH_SHORT).show()); return; }
+                }
                 h.post(() -> {
                     if (a.isFinishing()) return;
                     if (kod > BuildConfig.VERSION_CODE && !url.isEmpty()) goster(a, kod, ad, url, not, boy);
