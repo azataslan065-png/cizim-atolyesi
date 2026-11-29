@@ -1,0 +1,26 @@
+{
+  "surum": 1,
+  "uygulama": "cizim-atolyesi",
+  "bolumler": [
+    {
+      "baslik": "Çizim",
+      "alanlar": [
+        {
+          "anahtar": "katmanSiniri",
+          "ad": "En fazla katman sayısı",
+          "tur": "sayi",
+          "min": 0,
+          "max": 100,
+          "varsayilan": 0,
+          "aciklama": "Arka plan hariç. 0 = sınırsız. Zayıf telefonlarda bellek taşmasını önler."
+        },
+        {
+          "anahtar": "hazirPalet",
+          "ad": "Hazır palet",
+          "tur": "uzunMetin",
+          "aciklama": "Renk kodlarını yazın, ör. #e53935, #1e88e5, #43a047. Boşsa uygulamanın Temel paleti kullanılır."
+        }
+      ]
+    }
+  ]
+}
