@@ -62,7 +62,10 @@ jobs:
           cp android/app/build/outputs/apk/release/*.apk out/CizimAtolyesi.apk
           BOY=$(stat -c %s out/CizimAtolyesi.apk); NOT=$(git log -1 --pretty=%s | tr -d '"\\' | cut -c1-160)
           URL="https://github.com/${{ github.repository }}/releases/download/apk/CizimAtolyesi.apk"
-          printf '{"kod":%s,"ad":"1.0.%s","url":"%s","boyut":%s,"tarih":%s,"not":"%s"}' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER" "$URL" "$BOY" "$(date +%s%3N)" "$NOT" > out/surum.json
+          # (2026-11-29) "kod":0 → uygulamanın kendi güncelleme kartı GitHub'daki derlemeyi asla "yeni" saymaz (eski kurulumlar dahil).
+          # Güncelleme isteği yalnızca Uygulama Merkezi'nde onaylanan sürümle gelir (Magaza.denetle). Kullanıcı: "güncelleme uygulama
+          # mağazasına düşmeden ilgili uygulama güncelleme istememeli".
+          printf '{"kod":0,"derleme":%s,"ad":"1.0.%s","url":"%s","boyut":%s,"tarih":%s,"not":"%s"}' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER" "$URL" "$BOY" "$(date +%s%3N)" "$NOT" > out/surum.json
           cat out/surum.json
           gh release delete apk -y --cleanup-tag 2>/dev/null || true
           sleep 5
