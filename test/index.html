@@ -1231,11 +1231,15 @@ function updOpts(){
 const PAL=['#000000','#3c3c3c','#7f7f7f','#bdbdbd','#ffffff','#5d4037','#8d6e63','#ffccbc','#b71c1c','#e53935','#ff7043','#ffa000','#fdd835','#c0ca33','#7cb342','#2e7d32','#00897b','#26c6da','#039be5','#1e88e5','#3949ab','#5e35b1','#8e24aa','#d81b60','#f48fb1','#ce93d8','#90caf9','#a5d6a7','#fff59d','#ffe0b2','#263238','#004d40'];
 const palEl=$('#pal');let palDel=false;
 if(!Array.isArray(S.palettes))S.palettes=[];if(typeof S.palIdx!=='number')S.palIdx=0;
+/* yönetici: hazır palet (Temel paletin yerine geçer) - Admin Paneli > Merkez > Çizim Atölyesi > Uygulama ayarları */
+function yonPalet(){const t=String(window.AY?AY('hazirPalet',''):'');const l=(t.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g)||[]).slice(0,64);return l.length?l:null}
+window.addEventListener('baglanti:ayar',()=>{try{renderPalette()}catch(e){}});
+function katmanSiniri(){const m=Math.round(window.AY?AY('katmanSiniri',0):0);if(m>0&&D.layers.length-1>=m){toast('En fazla '+m+' katman kullanılabilir');return true}return false}
 function curPal(){return S.palIdx>0&&S.palettes[S.palIdx-1]?S.palettes[S.palIdx-1]:null}
 function renderPalette(){
   if(S.palIdx>S.palettes.length)S.palIdx=0;
   const sel=$('#palSel');sel.innerHTML='<option value="0">Temel palet</option>'+S.palettes.map((p,i)=>`<option value="${i+1}">${esc(p.name)} (${p.colors.length})</option>`).join('');sel.value=S.palIdx;
-  const cp=curPal(),cols=cp?cp.colors:PAL;palEl.innerHTML='';palEl.classList.toggle('del',palDel&&!!cp);
+  const cp=curPal(),cols=cp?cp.colors:(yonPalet()||PAL);palEl.innerHTML='';palEl.classList.toggle('del',palDel&&!!cp);
   cols.forEach((c,i)=>{const d=el('div');d.style.background=c;d.title=c;
     d.onclick=()=>{if(palDel&&cp){cp.colors.splice(i,1);savePrefs();renderPalette();return}setColor(S.editing,c)};
     d.oncontextmenu=e=>{e.preventDefault();setColor('secondary',c)};palEl.appendChild(d)});
@@ -1334,9 +1338,9 @@ function refreshLayers(){
 let thT=null;function thumbsSoon(){clearTimeout(thT);thT=setTimeout(drawThumbs,250);if(typeof animThumbsSoon==='function')animThumbsSoon()}
 function drawThumbs(){$$('#layerList canvas').forEach(c=>{const L=D.layers[+c.dataset.i];if(!L)return;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const s=Math.min(c.width/D.w,c.height/D.h),w=D.w*s,h=D.h*s,ox=(c.width-w)/2,oy=(c.height-h)/2;
   x.fillStyle='#e6e6e6';x.fillRect(0,0,c.width,c.height);x.fillStyle=x.createPattern(checker,'repeat');x.fillRect(ox,oy,w,h);x.drawImage(L.canvas,ox,oy,w,h)})}
-function addLayer(){commitFloating();pushD();const n=newLayer('Katman '+(D.layers.length));D.layers.splice(D.active+1,0,n);D.active++;refreshLayers();afterChange();toast('Yeni katman eklendi')}
+function addLayer(){if(katmanSiniri())return;commitFloating();pushD();const n=newLayer('Katman '+(D.layers.length));D.layers.splice(D.active+1,0,n);D.active++;refreshLayers();afterChange();toast('Yeni katman eklendi')}
 $('#lAdd').onclick=addLayer;
-$('#lDup').onclick=()=>{commitFloating();pushD();const L=AL(),n=newLayer(L.name+' kopya');n.ctx.drawImage(L.canvas,0,0);n.opacity=L.opacity;n.blend=L.blend;n.clip=L.clip;n.alphaLock=L.alphaLock;D.layers.splice(D.active+1,0,n);D.active++;refreshLayers();afterChange()};
+$('#lDup').onclick=()=>{if(katmanSiniri())return;commitFloating();pushD();const L=AL(),n=newLayer(L.name+' kopya');n.ctx.drawImage(L.canvas,0,0);n.opacity=L.opacity;n.blend=L.blend;n.clip=L.clip;n.alphaLock=L.alphaLock;D.layers.splice(D.active+1,0,n);D.active++;refreshLayers();afterChange()};
 $('#lDel').onclick=()=>{if(D.layers.length<=1)return;commitFloating();pushD();D.layers.splice(D.active,1);D.active=clamp(D.active-1,0,D.layers.length-1);refreshLayers();afterChange()};
 $('#lUp').onclick=()=>{const i=D.active;if(i>=D.layers.length-1)return;commitFloating();pushD();[D.layers[i],D.layers[i+1]]=[D.layers[i+1],D.layers[i]];D.active++;refreshLayers();afterChange()};
 $('#lDown').onclick=()=>{const i=D.active;if(i<=0)return;commitFloating();pushD();[D.layers[i],D.layers[i-1]]=[D.layers[i-1],D.layers[i]];D.active--;refreshLayers();afterChange()};
@@ -1867,6 +1871,7 @@ window.__CA={D,S,V,get sel(){return sel},get floating(){return floating},hist,un
 <!-- TEST SÜRÜMÜ (2026-11-30): ayrı veritabanı (test/), gerçek veriye dokunmaz -->
 <div id="testBandi" style="position:fixed;left:50%;top:calc(4px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147482000;pointer-events:none;background:#f59e0b;color:#1a1200;font:800 10px/1 system-ui,sans-serif;letter-spacing:.14em;padding:4px 10px;border-radius:999px;opacity:.92">TEST SÜRÜMÜ</div>
 <!-- Ortak bağlantı (Admin Paneli Adım 1): giriş ekranı, ortak hesap (Puan Tablosu/SAHA ile aynı), çevrim içi kaydı -->
+<script>window.AY=function(k,d){try{var v=window.Baglanti&&Baglanti.ayar?Baglanti.ayar(k,d):d;if(typeof d==="number"){v=Number(v);return isFinite(v)?v:d}return v==null?d:v}catch(e){return d}};</script>
 <script src="https://azataslan065-png.github.io/futbol-ligi/ortak/baglanti.js" charset="utf-8" data-uygulama="cizim-atolyesi" data-ad="Çizim Atölyesi" data-logo="app-icon-192.png" data-renk="#2563eb" data-surum="2026-11-30-A" defer></script>
 </body>
 </html>
