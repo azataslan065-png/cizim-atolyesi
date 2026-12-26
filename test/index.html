@@ -46,7 +46,8 @@ svg{display:block}
 #tools .ib.fn{color:var(--mut)}
 /* yatay ve büyük ekran */
 #tools{left:calc(8px + var(--sl));top:calc(66px + var(--st));max-height:calc(100% - 76px - var(--st) - var(--sb));flex-direction:column;overflow-y:auto;overflow-x:hidden;touch-action:pan-y}
-#opts{left:50%;transform:translateX(-50%);bottom:calc(10px + var(--sb));max-width:min(860px,calc(100% - 330px - var(--sl) - var(--sr) - var(--yanW)*2))}
+#opts{left:calc(50% - var(--yanW)/2);transform:translateX(-50%);bottom:calc(10px + var(--sb));max-width:min(860px,calc(100% - 390px - var(--sl) - var(--sr) - var(--yanW)))}
+#app.lefty #opts{left:calc(50% + var(--yanW)/2)}
 #kenar{position:absolute;z-index:11;right:calc(8px + var(--sr) + var(--yanW));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
 .kc{width:42px;height:min(190px,30vh);border-radius:16px;background:var(--panel);box-shadow:var(--gol);position:relative;touch-action:none;cursor:ns-resize;overflow:hidden}
 .kc .iz{position:absolute;left:50%;top:32px;bottom:27px;width:6px;margin-left:-3px;border-radius:3px;background:var(--line)}
@@ -98,6 +99,7 @@ svg{display:block}
 @media (orientation:portrait) and (max-width:820px){
   #tools,#app.lefty #tools{left:calc(8px + var(--sl));right:calc(8px + var(--sr));top:auto;bottom:calc(8px + var(--sb));flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none;touch-action:pan-x;justify-content:safe center}
   #opts{left:calc(8px + var(--sl));right:calc(8px + var(--sr));bottom:calc(70px + var(--sb));transform:none;max-width:none;width:max-content;max-width:calc(100% - 16px);margin:0 auto}
+  #app.lefty #opts{left:calc(8px + var(--sl))}
   #kenar{right:auto;left:calc(8px + var(--sl))}
   #app.lefty #kenar{left:auto;right:calc(8px + var(--sr))}
   .kc{height:min(170px,20vh)}
