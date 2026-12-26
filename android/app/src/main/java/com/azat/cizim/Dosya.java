@@ -26,6 +26,7 @@ public class Dosya extends ContentProvider {
         if (ad.endsWith(".mp4")) return "video/mp4";
         if (ad.endsWith(".webm")) return "video/webm";
         if (ad.endsWith(".png")) return "image/png";
+        if (ad.endsWith(".pdf")) return "application/pdf";
         return null;
     }
     private File dosya(Uri u) throws FileNotFoundException {

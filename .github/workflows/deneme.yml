@@ -1,0 +1,20 @@
+name: Dal denemesi
+on: { push: { branches: ['wip/**'] } }
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: cd android && gradle assembleRelease --no-daemon --console=plain 2>&1 | tail -30; ls app/build/outputs/apk/release
+  canli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 arac/test-uret.py && npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1; node arac/canli.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: goruntu, path: '*.png' }

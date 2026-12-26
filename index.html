@@ -1796,7 +1796,7 @@ async function loadDoc(id){
   hist.length=0;redoH.length=0;resetAux();
   if(typeof animLoad==='function')animLoad(m.anim);
   if(typeof tlLoad==='function')await tlLoad(id);
-  fit();refreshLayers();updUR();updOpts();dirty();updHud();kvPut('cur',id).catch(()=>{});refYukle(id);ekranaUydur(true);
+  fit();refreshLayers();updUR();updOpts();dirty();updHud();kvPut('cur',id).catch(()=>{});refYukle(id);ekranaUydur(false);
   return true;
 }
 function defaultName(){const d=new Date(),ay=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'][d.getMonth()];return`Çizim · ${d.getDate()} ${ay} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
