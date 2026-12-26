@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -49,12 +50,13 @@ public class Ana extends Activity {
     private WebView w;
     private ValueCallback<Uri[]> dosyaGeri;
     private boolean tam;
+    private Boolean secim;   // kullanıcının tam ekran seçimi; seçmediyse yatayda kendiliğinden tam ekran (2026-12-26)
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         FrameLayout kok = new FrameLayout(this);
         w = new WebView(this);
-        w.setBackgroundColor(Color.parseColor("#17191d"));
+        w.setBackgroundColor(Color.parseColor("#12141b"));
         kok.addView(w, new FrameLayout.LayoutParams(-1, -1));
         setContentView(kok);
         WebSettings s = w.getSettings();
@@ -93,6 +95,7 @@ public class Ana extends Activity {
                 return true;
             }
         });
+        yonUygula(getResources().getConfiguration());
         w.loadUrl(ADRES);
         Guncelle.denetle(this);
     }
@@ -131,10 +134,25 @@ public class Ana extends Activity {
         if (ac) {
             d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
-            if (Build.VERSION.SDK_INT >= 28) win.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         } else {
             d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
         }
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams a = win.getAttributes();
+            a.layoutInDisplayCutoutMode = ac ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+            win.setAttributes(a);
+        }
+    }
+
+    /* Yatayda durum/gezinme çubukları gizlenir, kamera çentiğinin olduğu kenar da tuvale katılır. */
+    private void yonUygula(Configuration c) {
+        boolean ac = secim != null ? secim : c.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (ac || tam) tamEkran(ac);
+    }
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (Boolean.FALSE.equals(secim)) secim = null;
+        yonUygula(c);
     }
 
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f && tam) tamEkran(true); }
@@ -163,7 +181,7 @@ public class Ana extends Activity {
     private final class Kopru {
         @JavascriptInterface public int surumKod() { return BuildConfig.VERSION_CODE; }
         @JavascriptInterface public String surumAd() { return BuildConfig.VERSION_NAME; }
-        @JavascriptInterface public void tamEkranAyarla(final boolean ac) { h.post(() -> tamEkran(ac)); }
+        @JavascriptInterface public void tamEkranAyarla(final boolean ac) { h.post(() -> { secim = ac; tamEkran(ac); }); }
         @JavascriptInterface public boolean tamEkranMi() { return tam; }
         @JavascriptInterface public void guncellemeDenetle() { h.post(() -> Guncelle.elle(Ana.this)); }
         @JavascriptInterface public void cik() { h.post(Ana.this::finish); }
@@ -215,6 +233,25 @@ public class Ana extends Activity {
                         MediaScannerConnection.scanFile(Ana.this, new String[]{ f.getAbsolutePath() }, new String[]{ tip }, null);
                     }
                     ok = true; m = "Video galeriye kaydedildi: " + a;
+                } catch (Exception e) { m = "Kaydedilemedi: " + e.getMessage(); }
+                final boolean fok = ok; final String fm = m.replace("\\", "").replace("'", "’");
+                h.post(() -> { if (w != null) w.evaluateJavascript("try{window.__appKaydedildi&&window.__appKaydedildi(" + fok + ",'" + fm + "')}catch(e){}", null); });
+            }).start();
+        }
+        /* PDF: İndirilenler/Çizim Atölyesi (Android 9 ve öncesinde paylaşma penceresi açılır) */
+        @JavascriptInterface public void dosyaKaydet(final String ad, final String tip, final String b64) {
+            if (Build.VERSION.SDK_INT < 29) { paylas(ad, tip, b64); return; }
+            new Thread(() -> {
+                boolean ok = false; String m;
+                try {
+                    String a = ad.replaceAll("[\\\\/:*?\"<>|]", "_");
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.MediaColumns.DISPLAY_NAME, a);
+                    cv.put(MediaStore.MediaColumns.MIME_TYPE, tip);
+                    cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Çizim Atölyesi");
+                    Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(Base64.decode(b64, Base64.DEFAULT)); }
+                    ok = true; m = "İndirilenler klasörüne kaydedildi: " + a;
                 } catch (Exception e) { m = "Kaydedilemedi: " + e.getMessage(); }
                 final boolean fok = ok; final String fm = m.replace("\\", "").replace("'", "’");
                 h.post(() -> { if (w != null) w.evaluateJavascript("try{window.__appKaydedildi&&window.__appKaydedildi(" + fok + ",'" + fm + "')}catch(e){}", null); });
